@@ -1,0 +1,84 @@
+_schema-version: "3.2"
+ID: managedrouter
+version: 0.0.1
+modules:
+- name: managedrouter-app-content
+  type: com.sap.application.content
+  path: .
+  requires:
+  - name: managedrouter-repo-host
+    parameters:
+      content-target: true
+  build-parameters:
+    build-result: resources
+    requires:
+    - artifacts:
+      - project1.zip
+      name: project1
+      target-path: resources/
+- name: project1
+  type: html5
+  path: project1
+  build-parameters:
+    build-result: dist
+    builder: custom
+    commands:
+    - npm install
+    - npm run build:cf
+    supported-platforms: []
+- name: managedrouter-destination-content
+  type: com.sap.application.content
+  requires:
+  - name: managedrouter-destination-service
+    parameters:
+      content-target: true
+  - name: managedrouter-repo-host
+    parameters:
+      service-key:
+        name: managedrouter-repo-host-key
+  - name: uaa_managedrouter
+    parameters:
+      service-key:
+        name: uaa_managedrouter-key
+  parameters:
+    content:
+      instance:
+        destinations:
+        - Name: businessname_managedrouter_repo_host
+          ServiceInstanceName: managedrouter-html5-service
+          ServiceKeyName: managedrouter-repo-host-key
+          sap.cloud.service: businessname
+        - Authentication: OAuth2UserTokenExchange
+          Name: businessname_uaa_managedrouter
+          ServiceInstanceName: managedrouter-xsuaa-service
+          ServiceKeyName: uaa_managedrouter-key
+          sap.cloud.service: businessname
+        existing_destinations_policy: ignore
+  build-parameters:
+    no-source: true
+resources:
+- name: managedrouter-repo-host
+  type: org.cloudfoundry.managed-service
+  parameters:
+    service: html5-apps-repo
+    service-name: managedrouter-html5-service
+    service-plan: app-host
+- name: managedrouter-destination-service
+  type: org.cloudfoundry.managed-service
+  parameters:
+    config:
+      HTML5Runtime_enabled: true
+      version: 1.0.0
+    service: destination
+    service-name: managedrouter-destination-service
+    service-plan: lite
+- name: uaa_managedrouter
+  type: org.cloudfoundry.managed-service
+  parameters:
+    path: ./xs-security.json
+    service: xsuaa
+    service-name: managedrouter-xsuaa-service
+    service-plan: application
+parameters:
+  deploy_mode: html5-repo
+  enable-parallel-deployments: true
